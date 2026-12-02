@@ -46,8 +46,18 @@
       <div class="hero-paths">
         <button type="button" class="path-btn" id="pathRx">💊 I can't afford a medication</button>
         <button type="button" class="path-btn" id="pathBill">🏥 I have a hospital bill</button>
+        <button type="button" class="path-btn hidden" id="pathSym">🩺 Check my symptoms</button>
       </div>
       <p class="hint" id="aiBadge"></p>
+    </section>
+
+    <section id="symPicker" class="card hidden no-print" aria-label="Pick your symptoms">
+      <div class="talk-head"><h2>What symptoms do you have?</h2><button type="button" class="ghost" id="symClose" aria-label="Close">✕</button></div>
+      <p class="sym-warn"><b>Not medical advice.</b> This symptom checker has not been reviewed by a nurse or doctor. It can't tell you what you have. If this feels like an emergency, call 911.</p>
+      <input id="symFilter" placeholder="Search symptoms, e.g. cough" autocomplete="off" aria-label="Search symptoms">
+      <p class="hint" id="symCount"></p>
+      <div id="symList" class="sym-list"></div>
+      <div class="actions"><button type="button" class="ghost" id="symReset">Clear picks</button><button type="button" class="primary" id="symGo">Continue</button></div>
     </section>
 
     <section id="chat" class="card hidden no-print">

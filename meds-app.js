@@ -36,6 +36,8 @@
   var TAG = { symptom: "Symptom", condition: "Condition", medication: "Medication" }, picks = [], hi = -1;
   // Pilot feedback: no symptom checker (reads as medical advice). See NAV_CONFIG.FEATURES in config.js.
   var SYMPTOMS_ON = !(NAV_CONFIG.FEATURES && NAV_CONFIG.FEATURES.symptomChecker === false);
+  // The "Check my symptoms" button on Home (config: symptomButton) runs the checker even when typed symptoms don't.
+  var SYM_BUTTON = !!(NAV_CONFIG.FEATURES && NAV_CONFIG.FEATURES.symptomButton), viaPicker = false;
   function hideSug() { sug.classList.add("hidden"); picks = []; hi = -1; }
   function pick(sg) {
     var whole = input.value.trim().toLowerCase();
@@ -82,6 +84,7 @@
     A = {}; C = null; matches = []; history = []; resetUndo();
     ["chatLog", "chatInput", "medResults", "medPacket"].forEach(function (id) { $(id).innerHTML = ""; });
     $("chat").classList.add("hidden"); $("medResults").classList.add("hidden"); $("medPacket").classList.add("hidden");
+    $("symPicker").classList.add("hidden"); symPicked = {};
     input.focus();
   };
 
@@ -103,7 +106,7 @@
   $("undoBtn").onclick = undo;
 
   function showChat() {
-    sug.classList.add("hidden");
+    sug.classList.add("hidden"); $("symPicker").classList.add("hidden");
     $("medResults").classList.add("hidden");
     $("medPacket").classList.add("hidden");
     $("chat").classList.remove("hidden");
@@ -315,6 +318,49 @@
     $("toBill").onclick = function () { showView("patient"); };
     $("toRx").onclick = function () { if (drug) { start(drug, false, parsed); input.value = text; } else { input.value = ""; input.placeholder = "Type the medication name from your pharmacy label"; input.focus(); window.scrollTo(0, 0); } };
     $("toClinic").onclick = function () { showView("findcare"); };
+    if (SYM_BUTTON && !det.redFlags.length) {
+      var picked = SymptomLogic.detect(text).symptoms.filter(function (id) { return SYM_LABEL[id]; });
+      $("chatInput").insertAdjacentHTML("beforeend", " <button class='ghost' id='toSym'>Check my symptoms</button>");
+      $("toSym").onclick = function () { openPicker(picked); };
+    }
+  }
+
+  // ------------------------------------------------------------ "Check my symptoms" picker (every symptom the checker knows)
+  var SYM_LABEL = {};
+  SYMPTOMS.forEach(function (s) { if (Suggest.SYM[s.id]) SYM_LABEL[s.id] = Suggest.SYM[s.id][0].replace(/^./, function (c) { return c.toUpperCase(); }); });
+  var SYM_IDS = Object.keys(SYM_LABEL).sort(function (a, b) { return SYM_LABEL[a].localeCompare(SYM_LABEL[b]); });
+  var symPicked = {};
+  function drawPicker() {
+    var f = $("symFilter").value.trim().toLowerCase();
+    var ids = SYM_IDS.filter(function (id) { return !f || SYM_LABEL[id].toLowerCase().indexOf(f) >= 0 || Suggest.SYM[id].some(function (w) { return w.toLowerCase().indexOf(f) >= 0; }); });
+    $("symList").innerHTML = ids.length ? ids.map(function (id) {
+      return "<button type='button' class='sym-chip" + (symPicked[id] ? " on" : "") + "' data-id='" + esc(id) + "' aria-pressed='" + !!symPicked[id] + "'>" + esc(SYM_LABEL[id]) + "</button>"; }).join("")
+      : "<p class='hint'>No symptom matches that. Try another word.</p>";
+    var n = Object.keys(symPicked).length;
+    $("symCount").textContent = (f ? ids.length + " of " : "") + SYM_IDS.length + " symptoms. " + (n ? n + " picked." : "Tap every one you have.");
+    $("symList").querySelectorAll(".sym-chip").forEach(function (b) { b.onclick = function () {
+      if (symPicked[b.dataset.id]) delete symPicked[b.dataset.id]; else symPicked[b.dataset.id] = 1; drawPicker(); }; });
+  }
+  function openPicker(pre) {
+    showView("meds"); symPicked = {}; (pre || []).forEach(function (id) { symPicked[id] = 1; });
+    $("symFilter").value = ""; $("chat").classList.add("hidden"); $("medResults").classList.add("hidden"); $("medPacket").classList.add("hidden");
+    $("symPicker").classList.remove("hidden"); drawPicker(); $("symFilter").focus();
+  }
+  if (SYM_BUTTON) {
+    $("pathSym").classList.remove("hidden");
+    $("pathSym").onclick = function () { openPicker(); };
+    $("symFilter").addEventListener("input", drawPicker);
+    $("symClose").onclick = function () { $("symPicker").classList.add("hidden"); };
+    $("symReset").onclick = function () { symPicked = {}; drawPicker(); };
+    $("symGo").onclick = function () {
+      var ids = SYM_IDS.filter(function (id) { return symPicked[id]; });
+      if (!ids.length) { $("symCount").textContent = "Pick at least one symptom first."; return; }
+      var text = "I have " + ids.map(function (id) { return SYM_LABEL[id].toLowerCase(); }).join(", ");
+      var det = CareLogic.detect(text), sd = SymptomLogic.detect(text);
+      ids.forEach(function (id) { if (sd.symptoms.indexOf(id) < 0) sd.symptoms.push(id); });
+      $("symPicker").classList.add("hidden"); input.value = "";
+      viaPicker = true; try { startSymptoms(text, NLParse.parse(text, PROGRAMS), det, sd); } finally { viaPicker = false; }
+    };
   }
 
   function startCare(text, parsed, det, aiReply) {
@@ -391,8 +437,9 @@
   function symName(id) { return id.replace(/-/g, " "); }
 
   function startSymptoms(text, parsed, det, sd, aiReply) {
-    if (!SYMPTOMS_ON) return noAdvice(text, parsed, det);
+    if (!SYMPTOMS_ON && !viaPicker) return noAdvice(text, parsed, det);
     showChat(); me(text); resetUndo();
+    if (viaPicker) bot("<span class='hint'><b>Not medical advice.</b> This symptom checker has not been reviewed by a nurse or doctor.</span>");
     if (aiReply) bot(aiReply);
     C = { text: text, S: SymptomLogic.newState(sd), cond: CareLogic.primary(det.conditions), checks: [], redFlags: det.redFlags, q: [],
       money: { usResident: true, insurance: parsed.answers.insurance, householdSize: parsed.answers.householdSize, income: parsed.answers.income, state: parsed.answers.state },
@@ -561,7 +608,7 @@
   }
 
   function start(drug, unknown, parsed) {
-    sug.classList.add("hidden");
+    sug.classList.add("hidden"); $("symPicker").classList.add("hidden");
     input.value = drug;
     A = { drug: drug, drugUnknown: !!unknown }; resetUndo();
     if (parsed) Object.keys(parsed.answers).forEach(function (k) { if (k !== "drug") A[k] = parsed.answers[k]; });

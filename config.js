@@ -17,7 +17,10 @@ var NAV_CONFIG = {
     coverage: false,
     // The symptom checker (urgency, possible causes, first aid) reads as medical advice and collects health details.
     // Off: the app sticks to hospital bills and medication costs. Emergency words still get 911 / 988 first.
-    symptomChecker: false
+    symptomChecker: false,
+    // Exception (Andrew, 1 Dec 2026): a "Check my symptoms" button on Home opens the full symptom list and runs the
+    // symptom checker. It is reachable only through that button, and it carries a "not reviewed by a nurse or doctor" note.
+    symptomButton: true
   },
 
   RULES_501R: {
