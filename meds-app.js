@@ -305,7 +305,9 @@
   function noAdvice(text, parsed, det) {
     var drug = parsed && parsed.answers && parsed.answers.drug;
     if (window.GetHelpTrace) window.GetHelpTrace.noAdvice = true;
-    if (drug && !det.redFlags.length) { start(drug, false, parsed); input.value = text; return; }
+    // A drug plus symptoms ("toothache, face swelling, and I need my inhaler"): don't silently drop the symptoms.
+    var symptomsToo = SymptomLogic.detect(text).symptoms.filter(function (id) { return id !== "child"; }).length > 0;
+    if (drug && !det.redFlags.length && !symptomsToo) { start(drug, false, parsed); input.value = text; return; }
     showChat(); me(text); resetUndo();
     det.redFlags.forEach(function (f) { bot(emergencyCard(f.action, f.source, f.id)); });
     var billy = /\b(bill|billed|collections?|owe|debt|charged|er visit|hospital)\b/i.test(text);
