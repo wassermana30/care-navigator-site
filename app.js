@@ -12,7 +12,13 @@ var last = null; // { answers, result }
 
 // ---------------------------------------------------------------- setup
 $("state").innerHTML = STATES.map(function (s) { return "<option" + (s === "TX" ? " selected" : "") + ">" + s + "</option>"; }).join("");
-$("sample-banner").textContent = "Student prototype, not medical advice. The symptom checker has not yet been reviewed by a nurse or doctor. Hospital-bill results use your hospital's policy or your state's law; medication rules come from each program's official site on the date shown. In an emergency, call 911.";
+// Short by default; tap to read the full note (pilot feedback: keep disclaimers readable but out of the way).
+$("sample-banner").innerHTML = "<details class='fine-print'><summary>Student prototype. Not medical advice. <span class='more-link'>Read more</span></summary>" +
+  "<p>Hospital-bill results use your hospital's policy or your state's law. Medication rules come from each program's official site on the date shown. " +
+  "Only the hospital or program can approve you. In an emergency, call 911.</p></details>";
+// Home screen shortcuts to the two main tools.
+$("pathBill").onclick = function () { showView("patient"); };
+$("pathRx").onclick = function () { var s = $("drugSearch"); s.focus(); s.placeholder = "Type the medication name from your pharmacy label"; };
 
 function addIncomeRow(src) {
   src = src || { kind: "wages", amount: "", freq: "biweekly" };

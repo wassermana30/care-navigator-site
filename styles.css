@@ -305,3 +305,17 @@ a.btn-link.ghost { border: 1px solid var(--line, #dde3ec); color: inherit; }
 .sos-bar { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; background: #b42318; padding: 5px 10px; font-size: 13px; font-weight: 600; }
 .sos-bar a { color: #fff; text-decoration: none; }
 .sos-bar a:hover, .sos-bar a:focus { text-decoration: underline; }
+
+/* Pilot feedback (Dec 2026): simpler home screen, collapsed disclaimers */
+.hero-paths { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; }
+.path-btn { background: var(--card, #fff); border: 1px solid var(--line, #d0d7de); border-radius: 10px; padding: 12px 18px; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink, #1f2328); cursor: pointer; }
+.path-btn:hover, .path-btn:focus { border-color: var(--accent, #1f6feb); color: var(--accent, #1f6feb); }
+:root[data-theme=dark] .path-btn { background: #1d2433; color: #e6edf3; border-color: #30363d; }
+.banner:has(details.fine-print) { padding-top: 5px; padding-bottom: 5px; font-size: 12px; }
+details.fine-print summary { cursor: pointer; list-style: none; color: inherit; font-weight: normal; }
+details.fine-print summary::-webkit-details-marker { display: none; }
+details.fine-print .more-link { text-decoration: underline; margin-left: 4px; }
+details.fine-print[open] .more-link { display: none; }
+details.fine-print p { margin: 6px 0 0; }
+footer.privacy details.fine-print { font-size: 12px; }
+@media (max-width: 640px) { .path-btn { width: 100%; } }

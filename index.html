@@ -16,10 +16,9 @@
   <header class="no-print">
     <div class="brand">Care Navigator <span class="tag">prototype</span></div>
     <nav>
-      <button class="tab active" data-view="meds">Get help</button>
+      <button class="tab active" data-view="meds">Home</button>
       <button class="tab" data-view="patient">Hospital bill (501r)</button>
       <button class="tab" data-view="fight">Fight a bill</button>
-      <button class="tab" data-view="covered">Get covered</button>
       <button class="tab" data-view="findcare">Find care</button>
       <button class="tab" data-view="plan">My plan <span id="planCount" class="count hidden"></span></button>
       <details class="more"><summary class="tab">For staff</summary>
@@ -37,14 +36,17 @@
   <!-- ============================ MEDICATIONS ============================ -->
   <main id="view-meds">
     <section class="search-hero no-print">
-      <h1>Tell us what you need help with</h1>
-      <p class="hint hero-sub">A medication, a symptom, or a diagnosis. We'll tell you where to go, who to see, and how to pay for it, even if you can't afford it.</p>
+      <h1>Get help paying for hospital bills and prescriptions</h1>
+      <p class="hint hero-sub">Free programs from hospitals and drug companies. No medical records needed.</p>
       <div class="searchbox">
-        <input id="drugSearch" placeholder="e.g. &quot;I broke my arm and have no insurance&quot;, &quot;I need Eliquis&quot;, or &quot;my tooth really hurts&quot;" autocomplete="off">
+        <input id="drugSearch" aria-label="Search a medication" placeholder="Type a medication name, e.g. Eliquis or insulin" autocomplete="off">
         <button type="button" class="clear-btn" id="clearHelp" title="Clear everything on this tab">Clear</button>
         <div id="drugSuggest" class="suggest hidden"></div>
       </div>
-      <p class="hint" id="dbStats"></p>
+      <div class="hero-paths">
+        <button type="button" class="path-btn" id="pathRx">💊 I can't afford a medication</button>
+        <button type="button" class="path-btn" id="pathBill">🏥 I have a hospital bill</button>
+      </div>
       <p class="hint" id="aiBadge"></p>
     </section>
 
@@ -86,8 +88,8 @@
       </div>
       <h2 id="billHeading">Your hospital bill</h2>
       <div class="grid">
-        <label>Your name<input id="name" autocomplete="name"></label>
-        <label>Phone or email<input id="contact"></label>
+        <label>Your name <span class="hint">(optional, only printed on your packet)</span><input id="name" autocomplete="name"></label>
+        <label>Phone or email <span class="hint">(optional)</span><input id="contact"></label>
         <label class="hosp-wrap">Hospital name (search all 5,400+ US hospitals)<input id="hospitalName" placeholder="Start typing a hospital or city, e.g. Methodist Houston" autocomplete="off">
           <div id="hospSuggest" class="suggest hidden"></div><span id="hospInfo" class="hint"></span></label>
         <label>Hospital type
@@ -107,7 +109,7 @@
           </select>
         </label>
         <label id="schedWrap" class="hidden">Scheduled date<input id="scheduledDate" type="date"></label>
-        <label id="accountWrap">Account number (on the bill)<input id="account"></label>
+        <label id="accountWrap">Account number on the bill <span class="hint">(optional)</span><input id="account"></label>
         <label><span id="amountLabel">Amount you owe ($)</span><input id="billAmount" type="number" min="0" step="1"></label>
         <label id="firstBillWrap">Date of the first bill after you left the hospital<input id="firstBillDate" type="date"></label>
         <label>State
@@ -171,8 +173,7 @@
 
   <!-- ============================ FIGHT A BILL ============================ -->
   <main id="view-fight" class="hidden"></main>
-  <!-- ============================ GET COVERED ============================ -->
-  <main id="view-covered" class="hidden"></main>
+  <!-- GET COVERED: removed until licensed staff are in place (see NAV_CONFIG.FEATURES.coverage). -->
   <!-- ============================ FIND CARE ============================ -->
   <main id="view-findcare" class="hidden"></main>
   <!-- ============================ MY PLAN ============================ -->
@@ -190,7 +191,10 @@
     <div id="feedbackStats" class="card" style="margin-top:18px"></div>
   </main>
 
-  <footer class="privacy no-print"><span class="legal-note">This tool shows what programs say they offer. It is not medical or legal advice, and it does not decide your application. Only the program can do that.</span><br>Your answers stay in this browser. Nothing is submitted for you. With AI mode on, only what you type in the search bar is sent to Claude to be read. Not medical advice. In an emergency, call 911.</footer>
+  <footer class="privacy no-print"><details class="fine-print"><summary>Not medical or legal advice. Your answers stay on this device. <span class="more-link">More</span></summary>
+    <p class="legal-note">This tool shows what programs say they offer. It is not medical or legal advice, and it does not decide your application. Only the program can do that.</p>
+    <p>Your answers stay in this browser. Nothing is submitted for you. With AI mode on, only what you type in the search bar is sent to Claude to be read. In an emergency, call 911.</p>
+    <p id="dbStats"></p></details></footer>
   <script src="loader.js"></script>
   <script src="config.js"></script>
   <script src="hospital-search.js"></script>
@@ -225,8 +229,6 @@
   <script src="meds-app.js"></script>
   <script src="plan.js"></script>
   <script src="findcare.js"></script>
-  <script src="covered-data.js"></script>
-  <script src="covered.js"></script>
   <script src="fight-data.js"></script>
   <script src="fight.js"></script>
   <script src="help.js"></script>
@@ -234,7 +236,6 @@
   <script src="glossary-data.js"></script>
   <script src="glossary.js"></script>
   <script src="sitesearch.js"></script>
-  <script src="guide.js"></script>
   <script src="collect.js"></script>
 </body>
 </html>

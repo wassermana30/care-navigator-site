@@ -10,6 +10,16 @@ var NAV_CONFIG = {
   // No made-up hospital discount tiers. The 501(r) screener uses, in order:
   // the hospital's own policy (if entered), then the state's legal minimum (state-laws.js), else "depends on the hospital".
   // Federal minimums from Treas. Reg. 1.501(r)-6. Hospitals may be more generous.
+  // Features switched off after pilot feedback (Dec 2026). Turn back on only when the condition is met.
+  FEATURES: {
+    // "Get covered" gives individual coverage guidance, which needs a health insurance license in each state served.
+    // Keep off until licensed staff are in place (501(r) and drug-company programs don't need a license).
+    coverage: false,
+    // The symptom checker (urgency, possible causes, first aid) reads as medical advice and collects health details.
+    // Off: the app sticks to hospital bills and medication costs. Emergency words still get 911 / 988 first.
+    symptomChecker: false
+  },
+
   RULES_501R: {
     applicationWindowDays: 240, // must accept applications for at least 240 days after first post-discharge bill
     noEcaBeforeDays: 120        // no extraordinary collection actions before 120 days after first post-discharge bill

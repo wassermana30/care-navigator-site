@@ -34,6 +34,8 @@
   function isSentence(v) { return v.trim().split(/\s+/).length >= 5 || /\d/.test(v); }
   // Suggestions while typing: symptoms, conditions and medications (suggest.js), matched to the word being typed.
   var TAG = { symptom: "Symptom", condition: "Condition", medication: "Medication" }, picks = [], hi = -1;
+  // Pilot feedback: no symptom checker (reads as medical advice). See NAV_CONFIG.FEATURES in config.js.
+  var SYMPTOMS_ON = !(NAV_CONFIG.FEATURES && NAV_CONFIG.FEATURES.symptomChecker === false);
   function hideSug() { sug.classList.add("hidden"); picks = []; hi = -1; }
   function pick(sg) {
     var whole = input.value.trim().toLowerCase();
@@ -46,8 +48,8 @@
     var text = input.value;
     if (!text.trim()) return hideSug();
     var det = CareLogic.detect(text), flag = det.redFlags[0];
-    picks = Suggest.suggest(text, 24); hi = -1;
-    var cnd = !picks.length && !flag ? CareLogic.primary(det.conditions) : null;
+    picks = Suggest.suggest(text, 24).filter(function (p) { return SYMPTOMS_ON || p.kind === "medication"; }); hi = -1;
+    var cnd = SYMPTOMS_ON && !picks.length && !flag ? CareLogic.primary(det.conditions) : null;
     sug.innerHTML =
       (flag ? "<button class='care-sug' data-act='go'>⚠ Get help now: " + esc(flag.title) + "</button>" : "") +
       picks.map(function (p, i) { return "<button data-i='" + i + "'><span class='sug-tag sug-" + p.kind + "'>" + TAG[p.kind] + "</span> " + esc(p.label) + "</button>"; }).join("") +
@@ -296,7 +298,27 @@
         (id === "infant-fever" ? " A baby 3 months or younger with a temperature of 100.4°F (38°C) or higher needs to be seen right away, even if they seem okay." : "") + srcLink(src) + "</div>";
   }
 
+  // Symptom checker off: emergencies still come first, then point to the cost tools. No triage, causes or first aid.
+  function noAdvice(text, parsed, det) {
+    var drug = parsed && parsed.answers && parsed.answers.drug;
+    if (window.GetHelpTrace) window.GetHelpTrace.noAdvice = true;
+    if (drug && !det.redFlags.length) { start(drug, false, parsed); input.value = text; return; }
+    showChat(); me(text); resetUndo();
+    det.redFlags.forEach(function (f) { bot(emergencyCard(f.action, f.source, f.id)); });
+    var billy = /\b(bill|billed|collections?|owe|debt|charged|er visit|hospital)\b/i.test(text);
+    bot((det.redFlags.length ? "When you're safe, we can help with the cost. " : "") +
+      "Care Navigator helps with the <b>cost</b> of care: hospital bills and medications. We can't give medical advice or tell you what's wrong." +
+      (det.redFlags.length ? "" : " If you're worried about your health, call a doctor or clinic. If it feels like an emergency, call 911."));
+    var btns = [["toBill", "Help with a hospital bill"], ["toRx", drug ? "Help paying for " + drug : "Help paying for a medication"], ["toClinic", "Find a low-cost clinic"]];
+    if (!billy) btns = [btns[1], btns[0], btns[2]];
+    $("chatInput").innerHTML = btns.map(function (b) { return "<button class='ghost' id='" + b[0] + "'>" + esc(b[1]) + "</button>"; }).join(" ");
+    $("toBill").onclick = function () { showView("patient"); };
+    $("toRx").onclick = function () { if (drug) { start(drug, false, parsed); input.value = text; } else { input.value = ""; input.placeholder = "Type the medication name from your pharmacy label"; input.focus(); window.scrollTo(0, 0); } };
+    $("toClinic").onclick = function () { showView("findcare"); };
+  }
+
   function startCare(text, parsed, det, aiReply) {
+    if (!SYMPTOMS_ON) return noAdvice(text, parsed, det);
     showChat(); me(text); resetUndo();
     if (aiReply) bot(aiReply);
     var cond = CareLogic.primary(det.conditions);
@@ -369,6 +391,7 @@
   function symName(id) { return id.replace(/-/g, " "); }
 
   function startSymptoms(text, parsed, det, sd, aiReply) {
+    if (!SYMPTOMS_ON) return noAdvice(text, parsed, det);
     showChat(); me(text); resetUndo();
     if (aiReply) bot(aiReply);
     C = { text: text, S: SymptomLogic.newState(sd), cond: CareLogic.primary(det.conditions), checks: [], redFlags: det.redFlags, q: [],

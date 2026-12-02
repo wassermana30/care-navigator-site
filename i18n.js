@@ -144,7 +144,7 @@ var I18N = (function () {
         "</div>");
     }
     var ph = document.getElementById("drugSearch");
-    if (ph && lang === "es") ph.placeholder = 'p. ej. "me rompí el brazo y no tengo seguro", "necesito Eliquis" o "me duele mucho una muela"';
+    if (ph && lang === "es") ph.placeholder = "Escriba el nombre de un medicamento, p. ej. Eliquis o insulina";
     else if (ph) { var phT = tr(ph.placeholder); ph.placeholder = phT || MAP["Tell us what you need help with"] || ph.placeholder; }
     walk(document.body);
     new MutationObserver(function (muts) { muts.forEach(function (m) {

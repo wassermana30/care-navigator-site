@@ -3,10 +3,9 @@
 
 var SiteSearch = (function () {
   var TOOLS = [
-    { title: "Get help: symptoms, medications, diagnoses", text: "symptom checker sick hurt pain medicine prescription afford drug", view: "meds" },
+    { title: "Help paying for a medication", text: "medicine prescription afford drug pharmacy copay", view: "meds" },
     { title: "Hospital bill (501r)", text: "hospital bill financial assistance charity care free discounted 501(r) apply before surgery", view: "patient" },
     { title: "Fight a bill", text: "wrong bill itemized surprise out-of-network collections credit report dispute payment plan estimate", view: "fight" },
-    { title: "Get covered", text: "insurance coverage Medicaid CHIP Marketplace HealthCare.gov Medicare Extra Help pregnancy children", view: "covered" },
     { title: "Find care near me", text: "clinic health center doctor near me ZIP sliding fee dental dentist tooth teeth low-cost cheap free clinic", view: "findcare" },
     { title: "My plan", text: "saved plan deadlines reminders calendar documents checklist", view: "plan" }
   ];
@@ -17,8 +16,12 @@ var SiteSearch = (function () {
     if (index) return index;
     index = [];
     TOOLS.forEach(function (t) { add("Tool", t.title, t.text, { view: t.view }); });
+    // Symptom checker switched off (config.js FEATURES): don't offer symptoms or conditions as search results.
+    var symOn = !(typeof NAV_CONFIG !== "undefined" && NAV_CONFIG.FEATURES && NAV_CONFIG.FEATURES.symptomChecker === false);
+    if (symOn) {
     if (typeof Suggest !== "undefined") Object.keys(Suggest.SYM).forEach(function (id) { add("Symptom", Suggest.SYM[id][0], Suggest.SYM[id].join(" "), { ask: Suggest.SYM[id][0] }); });
     (typeof SYMPTOM_CONDITIONS !== "undefined" ? SYMPTOM_CONDITIONS : []).forEach(function (c) { add("Condition", c.label, c.plain, { ask: "I think I have " + c.label.replace(/\s*\(.*?\)/g, "").toLowerCase() }, { detail: c.plain }); });
+    }
     if (typeof PROGRAMS !== "undefined" && typeof MedsLogic !== "undefined") {
       MedsLogic.drugIndex(PROGRAMS).forEach(function (d) { add("Medication", d.label || d.brand, (d.names || []).join(" "), { ask: d.brand }); });
       PROGRAMS.forEach(function (p) { add("Help program", p.program, [p.sponsor, p.summary].join(" "), { url: p.applyUrl }, { detail: p.summary, phone: p.phone }); });
