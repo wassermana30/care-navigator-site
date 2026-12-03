@@ -57,10 +57,31 @@ var ApplyStep = (function () {
     for (var j = 0; j < pids.length; j++) if (P.policies[pids[j]].applyUrl) return { url: P.policies[pids[j]].applyUrl, kind: "page" };
     return { url: "https://www.google.com/search?q=" + encodeURIComponent('"' + h[0] + '" ' + h[1] + " " + h[2] + " financial assistance application"), kind: "search" };
   }
-  // { url, note } for the button. Before the data loads, or with no ZIP and no hospital picked: a "near me" search.
+  function nameSearch(name, a) {
+    return "https://www.google.com/search?q=" + encodeURIComponent('"' + name + '" ' + (a.state || "") + " financial assistance application");
+  }
+  // A hospital typed but not picked from the list: the closest real match (exact-word matches only, no typo guesses),
+  // nearest the user's ZIP if we have it, otherwise in their state.
+  function typedHospital(a) {
+    var hits = HospitalSearch.search(a.hospitalName, 8).filter(function (x) { return x.score < 3; }).map(function (x) { return x.h; });
+    if (!hits.length) return null;
+    var here = ZIP_CENTROIDS[String(a.zip || "").replace(/\D/g, "").slice(0, 5)];
+    if (here) {
+      var withD = hits.map(function (h) { var z = HOSPITAL_ZIPS[h[4]], c = z && ZIP_CENTROIDS[z[0]]; return { h: h, d: c ? miles(here, c) : 1e9 }; });
+      return withD.sort(function (x, y) { return x.d - y.d; })[0].h;
+    }
+    return hits.filter(function (h) { return h[2] === a.state; })[0] || hits[0];
+  }
+  // The button's label: the hospital the person entered, or the community hospital near them.
+  function label(a) {
+    return a.hospitalName ? "Click here to get " + a.hospitalName + "'s financial assistance application" : "Click here to get the financial assistance application for the hospital near you";
+  }
+  // { url, note } for the button. Order: the hospital picked from the list, then the hospital they typed,
+  // then (no hospital entered) the nonprofit hospital nearest their ZIP, then a "near me" search.
   function localTarget(a) {
-    if (!nearData()) return { url: NEAR_ME, note: "" };
-    var pick = a.hospCcn ? HOSPITALS.filter(function (h) { return h[4] === a.hospCcn; })[0] : null;
+    if (!nearData()) return { url: a.hospitalName ? nameSearch(a.hospitalName, a) : NEAR_ME, note: "" };
+    var pick = a.hospCcn ? HOSPITALS.filter(function (h) { return h[4] === a.hospCcn; })[0] : a.hospitalName ? typedHospital(a) : null;
+    if (!pick && a.hospitalName) return { url: nameSearch(a.hospitalName, a), note: "We couldn't find \"" + a.hospitalName + "\" in the national hospital list, so the button searches for its application. Check the spelling, or pick your hospital from the list in step 1." };
     var n = pick ? { h: pick } : nearest(a.zip);
     if (!n) return { url: NEAR_ME, note: a.zip ? "We couldn't find ZIP code " + a.zip + ". The button searches for hospitals near you instead." : "Add your ZIP code in step 1 and this button goes straight to the hospital nearest you." };
     var l = hospitalLink(n.h), where = n.h[0] + " (" + n.h[1] + ", " + n.h[2] + ")";
@@ -93,7 +114,7 @@ var ApplyStep = (function () {
         "</div><p class='hint'><span>Official form from the hospital's own website, link checked " + esc(app.checked) + ".</span> " + (app.tip ? "<span>" + esc(app.tip) + "</span>" : "") + "</p>"
       : "<p>" + (src.page ? "Here is " + esc(src.system || src.name) + "'s financial assistance page. The application is posted there." : (r.coverage && r.coverage.status === "no" ? "Ask the billing office for their financial assistance (charity care) application. Many hospitals have one even when federal 501(r) rules don't apply." : "Every nonprofit hospital must post its application on its website and give you a free paper copy.")) + "</p>" +
         "<div class='row-actions'>" + (src.page ? "<a class='primary btn-link' href='" + esc(src.page) + "' target='_blank' rel='noopener'>Open the hospital's financial assistance page</a>" : "") +
-        "<a class='ghost btn-link' id='applyNear' href='" + esc(localTarget(a).url) + "' target='_blank' rel='noopener'>Search for the community hospital application near you</a></div>" +
+        "<a class='ghost btn-link' id='applyNear' href='" + esc(localTarget(a).url) + "' target='_blank' rel='noopener'>" + esc(label(a)) + "</a></div>" +
         "<p class='hint' id='applyNearNote'>" + esc(localTarget(a).note) + "</p>" +
         "<p class='hint'>The IRS says nonprofit hospitals must make the FAP application form \"widely available on a Web site\" and give \"paper copies... upon request and without charge.\" <a href='" + IRS + "' target='_blank' rel='noopener'>IRS</a></p>";
     if (!app && src.partial && src.partial.tip) getForm += "<p class='hint'>" + esc(src.partial.tip) + "</p>";
@@ -124,7 +145,7 @@ var ApplyStep = (function () {
     var rows = fields(a, r), src = source(a, r);
     // Point the "near you" button at the right hospital once the hospital list and ZIP centers have loaded.
     var near = root.querySelector("#applyNear");
-    if (near && (a.zip || a.hospCcn) && window.loadNearbyData) loadNearbyData().then(function () {
+    if (near && (a.zip || a.hospCcn || a.hospitalName) && window.loadNearbyData) loadNearbyData().then(function () {
       var t = localTarget(a), note = root.querySelector("#applyNearNote");
       near.href = t.url; if (note) note.textContent = t.note;
     }, function () {});
@@ -153,5 +174,5 @@ var ApplyStep = (function () {
         deadlines: r.deadlines ? [{ label: "Turn in the application by", date: r.deadlines.applyBy }] : [], docs: r.documents || [], links: links };
     });
   }
-  return { html: html, wire: wire, source: source, fields: fields, dial: dial, nearest: nearest, localTarget: localTarget };
+  return { html: html, wire: wire, source: source, fields: fields, dial: dial, nearest: nearest, localTarget: localTarget, label: label };
 })();
