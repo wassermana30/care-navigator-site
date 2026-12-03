@@ -55,7 +55,7 @@ function answers() {
   return {
     name: $("name").value.trim(), contact: $("contact").value.trim(),
     hospitalName: $("hospitalName").value.trim(), hospitalType: $("hospitalType").value,
-    hospPolicyId: $("hospitalName").dataset.policy || "",
+    hospPolicyId: $("hospitalName").dataset.policy || "", hospCcn: $("hospitalName").dataset.ccn || "", zip: $("zip").value.trim(),
     inArea: $("hospitalName").dataset.inArea === "yes" ? true : $("hospitalName").dataset.inArea === "no" ? false : undefined,
     careType: $("careType").value, account: $("account").value.trim(),
     timing: document.querySelector("input[name=timing]:checked").value, scheduledDate: $("scheduledDate").value,
@@ -72,7 +72,7 @@ function answers() {
 
 // Hypothetical case from the discovery interviews: "I make 45 grand and have a 90 grand bill."
 $("clearBill").onclick = function () {
-  $("hospitalName").dataset.policy = ""; $("hospitalName").dataset.inArea = "";
+  $("hospitalName").dataset.policy = ""; $("hospitalName").dataset.inArea = ""; $("hospitalName").dataset.ccn = "";
   document.querySelectorAll("#step-1 input, #step-2 input").forEach(function (el) {
     if (el.type === "checkbox" || el.type === "radio") el.checked = false; else el.value = "";
   });
@@ -90,7 +90,7 @@ $("clearBill").onclick = function () {
 $("loadExample").onclick = function () {
   document.querySelector("input[name=timing][value=after]").checked = true; setTiming("after");
   $("name").value = "Jordan Example (hypothetical)"; $("contact").value = "jordan@example.com";
-  $("hospitalName").value = "Sample Community Hospital"; $("hospitalType").value = "nonprofit";
+  $("hospitalName").value = "Sample Community Hospital"; $("hospitalName").dataset.ccn = ""; $("hospitalType").value = "nonprofit"; $("zip").value = "77030";
   $("careType").value = "hospital"; $("account").value = "000123456";
   $("billAmount").value = 90000; $("state").value = "TX"; $("insurance").value = "none";
   var d = new Date(); d.setDate(d.getDate() - 45); $("firstBillDate").value = d.toISOString().slice(0, 10);

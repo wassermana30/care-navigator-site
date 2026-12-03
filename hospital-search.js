@@ -79,6 +79,7 @@ if (typeof document !== "undefined") {
       if (typeof HOSPITALS === "undefined" && window.loadHospitalData) { loadHospitalData().then(function () { input.dispatchEvent(new Event("input")); }); return; }
       input.dataset.policy = "";  // typing a new name drops the old hospital's policy
       input.dataset.inArea = "";
+      input.dataset.ccn = "";
       var hits = HospitalSearch.search(input.value);
       info.textContent = "";
       if (!hits.length) {
@@ -100,6 +101,7 @@ if (typeof document !== "undefined") {
           var st = document.getElementById("state"); if (st) st.value = h[2];
           var pids = typeof HOSPITAL_POLICIES !== "undefined" && HOSPITAL_POLICIES.byCcn[h[4]], pol = pids && pids[0];
           input.dataset.policy = pol ? h[4] : "";
+          input.dataset.ccn = h[4];
           info.innerHTML = "✓ " + esc(h[1]) + ", " + esc(h[2]) + ". Medicare lists it as <b>" + esc(d.label) + "</b>. " + esc(d.note) +
             (pol ? "<br>✓ <b>We have this hospital's financial assistance policy</b> (" + esc(HOSPITAL_POLICIES.policies[pol].system) + "), so your results will use its real income levels." : "");
           input.dataset.inArea = "";

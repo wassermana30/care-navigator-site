@@ -12,6 +12,8 @@
   };
   // Hospital list + policies: needed on the Hospital bill tab.
   window.loadHospitalData = function () { return Promise.all([loadScript("hospitals.js"), loadScript("hospital-policies.js")]); };
+  // Plus hospital ZIPs and ZIP centers: to find the hospital nearest the user's ZIP code.
+  window.loadNearbyData = function () { return Promise.all([loadHospitalData(), loadScript("hospital-zips.js"), loadScript("zip-centroids.js")]); };
 
   // Installable app: register the offline helper. Browsers only allow this on a web address (https or localhost), not a file.
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
